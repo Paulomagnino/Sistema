@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>M.A.R.I. | Quantitativos de concreto</title>
+<style>body{font:16px system-ui,sans-serif;max-width:800px;margin:24px auto;padding:0 16px;color:#16243a;background:#f5f7fa}main{background:#fff;border:1px solid #dce3ec;border-radius:12px;padding:24px}h1{font-size:1.6rem}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}label{display:grid;gap:6px}input,button{font:inherit;padding:10px;border:1px solid #aebbd0;border-radius:6px;min-width:0}button{background:#1d4ed8;color:white;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #2563eb;outline-offset:2px}output{display:block;margin-top:18px;white-space:pre-line;font-size:1.1rem}small{display:block;margin-top:18px;line-height:1.5;color:#475569}</style></head>
+<body><main><h1>Quantitativos de concreto</h1><p>Estime o volume de peças prismáticas (vigas, baldrames, pilares ou lajes) e o custo de aquisição. Todas as dimensões em metros.</p>
+<form id="calc">
+<label>Comprimento (m)<input name="length" type="number" min="0.000001" step="any" value="5" required></label>
+<label>Largura (m)<input name="width" type="number" min="0.000001" step="any" value="0.15" required></label>
+<label>Altura / espessura (m)<input name="depth" type="number" min="0.000001" step="any" value="0.30" required></label>
+<label>Quantidade de peças<input name="count" type="number" min="1" step="1" value="4" required></label>
+<label>Margem adicional (%)<input name="waste" type="number" min="0" max="100" step="any" value="10" required></label>
+<label>Preço por m³ (R$)<input name="unitCost" type="number" min="0" step="any" value="500" required></label>
+<button type="submit">Calcular</button><button id="copy" type="button" disabled>Copiar memória</button></form>
+<output id="result" aria-live="polite"></output><p id="status" role="status"></p>
+<small>Memória: V = comprimento × largura × altura × quantidade; volume de compra = V × (1 + margem/100); custo = volume de compra × preço unitário. Estimativa preliminar: não desconta interseções ou vazios, não dimensiona estruturas, não inclui mão de obra, frete ou impostos. Verifique projeto e condições de fornecimento. Dados não são enviados a um servidor.</small></main>
+<script>
+function estimate({length,width,depth,count,waste,unitCost}) {
+  const values=[length,width,depth,count,waste,unitCost];
+  if(!values.every(v=>typeof v==="number"&&Number.isFinite(v))||length<=0||width<=0||depth<=0||!Number.isSafeInteger(count)||count<1||waste<0||waste>100||unitCost<0) throw new RangeError("Dimensões positivas, quantidade inteira, perdas de 0 a 100% e preço não negativo são obrigatórios.");
+  const net=length*width*depth*count;
+  const gross=net*(1+waste/100);
+  const cost=gross*unitCost;
+  if(![net,gross,cost].every(Number.isFinite)||net<=0) throw new RangeError("Resultado fora da faixa numérica.");
+  return {net,gross,cost};
+}
+const form=document.getElementById("calc"), output=document.getElementById("result"), copy=document.getElementById("copy"), status=document.getElementById("status");
+const fmt=new Intl.NumberFormat("pt-BR",{maximumFractionDigits:6});
+const currency=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+let memory="";
+function run(){
+  try{
+    const input=Object.fromEntries(Array.from(new FormData(form),([key,value])=>[key,value===""?NaN:Number(value)]));
+    const r=estimate(input);
+    memory="Volume líquido: "+fmt.format(r.net)+" m³\nVolume com margem: "+fmt.format(r.gross)+" m³\nCusto estimado: "+currency.format(r.cost)+"\nMemória: "+[input.length,input.width,input.depth,input.count].map(v=>fmt.format(v)).join(" × ")+" = "+fmt.format(r.net)+" m³; margem "+fmt.format(input.waste)+"%; preço "+currency.format(input.unitCost)+"/m³.";
+    output.textContent=memory;copy.disabled=false;status.textContent="";
+  }catch(error){memory="";output.textContent=error.message;copy.disabled=true;}
+}
+form.addEventListener("submit",event=>{event.preventDefault();run()});
+form.addEventListener("input",()=>{memory="";output.textContent="Valores alterados. Calcule novamente.";copy.disabled=true;status.textContent=""});
+copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(memory);status.textContent="Memória copiada."}catch{status.textContent="Selecione e copie o texto do resultado manualmente."}});
+run();
+</script></body></html>
