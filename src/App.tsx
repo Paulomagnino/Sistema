@@ -118,6 +118,16 @@ export default function App() {
               ativo={menuAtivo === 'relatorios'}
               onClick={() => setMenuAtivo('relatorios')}
             />
+            <a
+              href={import.meta.env.BASE_URL + 'quantitativos.html'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center space-x-3 w-full p-3 rounded-lg text-gray-600 hover:bg-gray-100"
+            >
+              <Boxes />
+              <span>Quantitativos de concreto</span>
+              <span className="sr-only"> (abre em nova aba)</span>
+            </a>
             <MenuItem 
               icone={<Settings />}
               texto="Configurações"
